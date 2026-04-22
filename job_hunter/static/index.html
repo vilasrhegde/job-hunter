@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Job Hunter Agent</title>
+    <!-- Use very clean typography: Outfit for headings, Roboto Flex for body -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;500;700&family=Roboto+Flex:opsz,wght@8..144,300;8..144,400;8..144,500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0a0a0c;
+            --surface: #141418;
+            --surface-hover: #1e1e24;
+            --border: #26262a;
+            --primary: #4f46e5;
+            --primary-hover: #6366f1;
+            --text: #e2e8f0;
+            --text-muted: #8b949e;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Roboto Flex', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.5;
+            -webkit-font-smoothing: antialiased;
+        }
+        h1, h2, h3, .btn {
+            font-family: 'Outfit', sans-serif;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 3rem 1.5rem;
+        }
+
+        .header {
+            margin-bottom: 3rem;
+            text-align: center;
+        }
+        .header h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            background: linear-gradient(180deg, #fff, #a5b4fc);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .header p { color: var(--text-muted); font-size: 0.95rem; margin-top: 0.5rem; }
+
+        .section {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .section-title {
+            font-size: 1.1rem;
+            font-weight: 500;
+            color: #fff;
+            margin-bottom: 1rem;
+            display: flex; align-items: center; justify-content: space-between;
+        }
+
+        input, textarea, select {
+            width: 100%;
+            background: rgba(0,0,0,0.2);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 0.75rem 1rem;
+            color: var(--text);
+            font-family: inherit;
+            margin-bottom: 0.5rem;
+            transition: border-color 0.2s;
+        }
+        input:focus, textarea:focus { outline: none; border-color: var(--primary); }
+        textarea { resize: vertical; min-height: 80px; }
+
+        .btn {
+            background: var(--primary);
+            color: #fff;
+            border: none;
+            padding: 0.75rem 1.5rem;
+            font-size: 0.9rem;
+            font-weight: 500;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: inline-block;
+        }
+        .btn:hover { background: var(--primary-hover); }
+        .btn:disabled { opacity: 0.5; pointer-events: none; }
+        
+        .btn-outline {
+            background: transparent;
+            border: 1px solid var(--border);
+        }
+        .btn-outline:hover { background: rgba(255,255,255,0.05); }
+
+        .company-list { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+        .company-tag {
+            background: rgba(255,255,255,0.05);
+            border: 1px solid var(--border);
+            padding: 0.2rem 0.6rem;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+
+        /* Progress UI elements */
+        #progressUI { display: none; margin-bottom: 2rem; }
+        
+        .progress-bar-bg {
+            background: var(--border);
+            height: 6px;
+            border-radius: 3px;
+            overflow: hidden;
+            margin-top: 1rem;
+        }
+        .progress-bar-fill {
+            background: var(--primary);
+            height: 100%;
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        .log-box {
+            background: rgba(0,0,0,0.4);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 1rem;
+            max-height: 200px;
+            overflow-y: auto;
+            font-family: monospace;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-top: 1rem;
+        }
+        .log-entry { margin-bottom: 0.25rem; }
+        .log-entry span.company { color: #fff; }
+        .log-entry span.found { color: #34d399; }
+
+        /* Results Table */
+        .results-section { display: none; }
+        .results-table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
+        .results-table th, .results-table td { padding: 1rem; text-align: left; border-bottom: 1px solid var(--border); }
+        .results-table th { font-family: 'Outfit'; color: var(--text-muted); font-size: 0.9rem; font-weight: 500; text-transform: uppercase; letter-spacing: 0.05em; }
+        .results-table tbody tr { transition: background 0.2s; }
+        .results-table tbody tr:hover { background: rgba(255,255,255,0.03); }
+        .match-badge { background: rgba(52, 211, 153, 0.1); color: #34d399; padding: 0.2rem 0.5rem; border-radius: 6px; font-size: 0.75rem; white-space: nowrap; }
+        .link-btn { background: var(--primary); color: #fff; text-decoration: none; padding: 0.4rem 0.8rem; border-radius: 6px; font-size: 0.85rem; font-weight: 500; display: inline-block; transition: 0.2s; }
+        .link-btn:hover { background: var(--primary-hover); transform: translateY(-1px); }
+        .job-reqs { font-size: 0.85rem; color: var(--text); margin-bottom: 0.25rem; }
+
+        /* Helpers */
+        .flex-between { display: flex; justify-content: space-between; align-items: center; }
+        .text-accent { color: #a5b4fc; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        
+        <div class="header">
+            <h1>Job Hunter Agent</h1>
+            <p>Targeted search & real-time extraction for product tech roles.</p>
+        </div>
+
+        <div id="configPanel">
+            <!-- SKILLS -->
+            <div class="section">
+                <div class="section-title">
+                    <span>Target Profile Settings</span>
+                    <button class="btn btn-outline" style="padding: 0.3rem 0.8rem; font-size: 0.75rem;" onclick="saveSkills()">Save Updates</button>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 130px 130px; gap: 1rem;">
+                    <div>
+                        <label style="display:block; font-size:0.8rem; color:var(--text-muted); margin-bottom:0.3rem;">Target Skills (Comma separated)</label>
+                        <textarea id="skillsInput" placeholder="Loading..."></textarea>
+                    </div>
+                    <div>
+                        <label style="display:block; font-size:0.8rem; color:var(--text-muted); margin-bottom:0.3rem;">Expected CTC (LPA)</label>
+                        <input type="number" id="ctcInput" placeholder="e.g. 50">
+                    </div>
+                    <div>
+                        <label style="display:block; font-size:0.8rem; color:var(--text-muted); margin-bottom:0.3rem;">Experience (Yrs)</label>
+                        <input type="number" id="expInput" placeholder="e.g. 3">
+                    </div>
+                </div>
+                <div style="font-size: 0.8rem; color: var(--text-muted); margin-top:-0.5rem; margin-bottom: 0.5rem;">Found words highlight matches.</div>
+                <span id="skillsMsg" style="color:#34d399; font-size:0.8rem; display:none;">Saved successfully.</span>
+            </div>
+
+            <!-- COMPANIES -->
+            <div class="section">
+                <div class="section-title">
+                    <span>Target Companies <span id="companyCount" style="color:var(--text-muted); font-size: 0.9rem; font-weight:normal; margin-left:8px;">(0)</span></span>
+                    <div>
+                        <button class="btn btn-outline" style="padding: 0.3rem 0.8rem; font-size: 0.75rem;" onclick="selectTop50()">Top 50</button>
+                        <button class="btn btn-outline" style="padding: 0.3rem 0.8rem; font-size: 0.75rem;" onclick="selectAllCompanies(true)">All</button>
+                        <button class="btn btn-outline" style="padding: 0.3rem 0.8rem; font-size: 0.75rem;" onclick="selectAllCompanies(false)">Clear</button>
+                    </div>
+                </div>
+                <!-- Make scrollable to hold large number of companies elegantly -->
+                <div class="company-list" id="companyList" style="max-height: 250px; overflow-y: auto; padding-right: 5px; gap: 0.6rem;"></div>
+
+                <div style="margin-top: 1.5rem; display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem;">
+                    <input type="text" id="compName" placeholder="New Company Name">
+                    <select id="compCategory">
+                        <option value="Security">Security / IAM</option>
+                        <option value="Big Tech">Big Tech</option>
+                        <option value="Tier-1 Product">Tier-1 Product</option>
+                        <option value="Product">Product</option>
+                    </select>
+                </div>
+                <div style="display: flex; gap: 0.5rem; margin-top: 0.5rem;">
+                    <input type="text" id="compKeys" placeholder="Search keywords (e.g. senior software engineer, backend)">
+                    <button class="btn btn-outline" style="white-space: nowrap;" onclick="addCompany()">Add Company</button>
+                </div>
+            </div>
+
+            <button class="btn" id="searchBtn" style="width: 100%; font-size: 1.1rem; padding: 1rem; margin-top: 1rem;" onclick="startSearch()">
+                Launch Deep Search
+            </button>
+        </div>
+
+        <!-- PROGRESS UI -->
+        <div id="progressUI" class="section">
+            <div class="flex-between">
+                <h3 id="currentAction" style="font-size: 1.1rem; color: #fff;">Initializing...</h3>
+                <span id="progressText" style="font-size: 0.85rem; color: var(--text-muted);">0 / 0</span>
+            </div>
+            
+            <div class="progress-bar-bg">
+                <div class="progress-bar-fill" id="progressBar"></div>
+            </div>
+
+            <div class="log-box" id="logBox"></div>
+        </div>
+
+        <!-- RESULTS UI -->
+        <div id="resultsSection" class="results-section">
+            <div class="flex-between" style="margin-bottom: 1.5rem; align-items: flex-end;">
+                <div>
+                    <h2 class="text-accent" style="font-size: 1.5rem; margin-bottom: 0.25rem;">Search Complete</h2>
+                    <p style="font-size: 0.9rem; color: var(--text-muted);">Found <span id="resTotal" style="color:#fff">0</span> listings.</p>
+                </div>
+                <div>
+                    <button class="btn btn-outline" style="margin-right: 0.5rem;" onclick="goHome()">🏠 New Search</button>
+                    <a href="#" id="fullReportBtn" target="_blank" class="btn">View Full Dashboard</a>
+                </div>
+            </div>
+
+            <div style="overflow-x: auto;">
+                <table class="results-table">
+                    <thead>
+                        <tr>
+                            <th style="width: 15%">Company</th>
+                            <th style="width: 45%">Role & Details</th>
+                            <th style="width: 25%">Matched Skills</th>
+                            <th style="width: 15%">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="jobList"></tbody>
+                </table>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // -- Configuration state --
+        async function fetchState() {
+            const res = await fetch('/api/state');
+            const data = await res.json();
+            
+            document.getElementById('skillsInput').value = data.profile.all_skills_flat.join(", ");
+            document.getElementById('ctcInput').value = data.profile.min_target_ctc_lpa || 45;
+            document.getElementById('expInput').value = data.profile.experience_years || 3;
+            
+            const list = document.getElementById('companyList');
+            list.innerHTML = '';
+            document.getElementById('companyCount').innerText = `(${data.companies.length} Total)`;
+            
+            data.companies.forEach(c => {
+                const label = document.createElement('label');
+                label.className = 'company-tag';
+                label.style.display = 'flex';
+                label.style.alignItems = 'center';
+                label.style.gap = '0.4rem';
+                label.style.cursor = 'pointer';
+                label.style.userSelect = 'none';
+
+                const cb = document.createElement('input');
+                cb.type = 'checkbox';
+                cb.value = c.name;
+                cb.className = 'company-checkbox';
+                // Automatically check if 'active' is not explicitly false
+                cb.checked = c.active !== false;
+                
+                label.appendChild(cb);
+                label.appendChild(document.createTextNode(c.name));
+                list.appendChild(label);
+            });
+        }
+
+        function selectAllCompanies(state) {
+            document.querySelectorAll('.company-checkbox').forEach(cb => {
+                cb.checked = state;
+            });
+        }
+        
+        function selectTop50() {
+            const boxes = document.querySelectorAll('.company-checkbox');
+            boxes.forEach((cb, index) => {
+                cb.checked = (index < 50);
+            });
+        }
+
+        async function saveSkills() {
+            const val = document.getElementById('skillsInput').value;
+            const ctc = document.getElementById('ctcInput').value || 45;
+            const exp = document.getElementById('expInput').value || 3;
+            await fetch('/api/profile', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ 
+                    all_skills_flat: val, 
+                    min_target_ctc_lpa: parseInt(ctc),
+                    experience_years: parseInt(exp)
+                })
+            });
+            const msg = document.getElementById('skillsMsg');
+            msg.style.display = 'block';
+            setTimeout(() => msg.style.display = 'none', 2000);
+        }
+
+        async function addCompany() {
+            const name = document.getElementById('compName').value;
+            const cat = document.getElementById('compCategory').value;
+            const keys = document.getElementById('compKeys').value;
+            
+            if (!name) return;
+
+            await fetch('/api/company', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    name: name,
+                    category: cat,
+                    career_url: "",
+                    salary_range: "Market Standard",
+                    search_keywords: keys || "senior engineer, backend engineer"
+                })
+            });
+            
+            document.getElementById('compName').value = '';
+            document.getElementById('compKeys').value = '';
+            fetchState();
+        }
+
+        function appendLog(html) {
+            const logBox = document.getElementById('logBox');
+            const entry = document.createElement('div');
+            entry.className = 'log-entry';
+            entry.innerHTML = `> ${html}`;
+            logBox.appendChild(entry);
+            logBox.scrollTop = logBox.scrollHeight;
+        }
+
+        // -- SSE Search Streaming --
+        async function startSearch() {
+            const selectedBoxes = document.querySelectorAll('.company-checkbox:checked');
+            if (selectedBoxes.length === 0) {
+                alert("Please select at least one company to crawl.");
+                return;
+            }
+            
+            const selectedNames = Array.from(selectedBoxes).map(cb => cb.value);
+            
+            // Sync active companies with backend state memory
+            await fetch('/api/companies/active', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ names: selectedNames })
+            });
+
+            document.getElementById('configPanel').style.display = 'none';
+            document.getElementById('progressUI').style.display = 'block';
+            
+            const evtSource = new EventSource('/api/search_stream');
+            let totalCompanies = 1;
+
+            evtSource.onmessage = function(event) {
+                const data = JSON.parse(event.data);
+
+                if (data.status === 'started') {
+                    appendLog('Search engine started. Executing multi-source crawl...');
+                } 
+                else if (data.status === 'progress') {
+                    totalCompanies = data.total;
+                    const pct = (data.current / data.total) * 90; // save last 10% for enriching
+                    document.getElementById('progressBar').style.width = pct + '%';
+                    document.getElementById('currentAction').innerText = `Searching ${data.company}...`;
+                    document.getElementById('progressText').innerText = `${data.current} / ${data.total}`;
+                } 
+                else if (data.status === 'company_done') {
+                    appendLog(`Scanned <span class="company">${data.company}</span>. Found <span class="found">${data.found}</span> openings.`);
+                }
+                else if (data.status === 'enriching') {
+                    document.getElementById('progressBar').style.width = '95%';
+                    document.getElementById('currentAction').innerText = `Enriching exact requirements...`;
+                    appendLog('Visiting specific carrier URLs to scrape requirement bullet points...');
+                }
+                else if (data.status === 'complete') {
+                    evtSource.close();
+                    document.getElementById('progressBar').style.width = '100%';
+                    document.getElementById('progressUI').style.display = 'none';
+                    
+                    renderFinalResults(data);
+                }
+            };
+            
+            evtSource.onerror = function() {
+                appendLog('<span style="color:#f87171">Connection error or search finished unexpectedly.</span>');
+                evtSource.close();
+            };
+        }
+
+        function goHome() {
+            document.getElementById('resultsSection').style.display = 'none';
+            document.getElementById('configPanel').style.display = 'block';
+            document.getElementById('logBox').innerHTML = '';
+        }
+
+        function renderFinalResults(data) {
+            document.getElementById('resultsSection').style.display = 'block';
+            document.getElementById('fullReportBtn').href = data.report_url;
+            document.getElementById('resTotal').innerText = data.stats.total_results;
+            
+            const list = document.getElementById('jobList');
+            list.innerHTML = '';
+            
+            // Show top results overall
+            const topResults = data.results.slice(0, 30);
+            
+            if (topResults.length === 0) {
+                list.innerHTML = '<tr><td colspan="4" style="text-align:center; color:var(--text-muted)">No matches found at all. Try different keywords.</td></tr>';
+                return;
+            }
+
+            topResults.forEach(job => {
+                const skillsHtml = job.matched_skills.map(s => `<span class="match-badge">${s}</span>`).join(' ');
+                const reqsHtml = job.requirements ? job.requirements.slice(0, 2).map(r => `<li style="margin-left: 1.2rem;">${r}</li>`).join('') : '<span style="color:var(--text-muted)">Check apply link for requirements</span>';
+                
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td style="font-weight: 500; color: #fff; font-family: 'Outfit'; font-size: 1.1rem;">${job.company}</td>
+                    <td>
+                        <div style="font-family: 'Outfit'; font-size: 1.05rem; color: #a5b4fc; margin-bottom: 4px;">${job.title}</div>
+                        <ul class="job-reqs">${reqsHtml}</ul>
+                    </td>
+                    <td>
+                        <div style="display: flex; flex-wrap: wrap; gap: 0.4rem;">${skillsHtml || '<span style="color:var(--text-muted); font-size: 0.8rem;">None matching flat skills</span>'}</div>
+                    </td>
+                    <td>
+                        <a href="${job.url}" target="_blank" class="link-btn">Apply Link ↗</a>
+                    </td>
+                `;
+                list.appendChild(tr);
+            });
+            
+            // Note: browser popup policies might block window.open outside direct click events.
+        }
+
+        // Initialize state
+        fetchState();
+    </script>
+</body>
+</html>

@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Salary Calculator</title>
+    <style>
+        :root {
+            --bg: #08101f;
+            --card: #111c2f;
+            --border: rgba(100, 116, 139, 0.18);
+            --text: #e2e8f0;
+            --muted: #94a3b8;
+            --accent: #38bdf8;
+            --good: #4ade80;
+            --warn: #fbbf24;
+            --bad: #fb7185;
+        }
+
+        * { box-sizing: border-box; }
+        html, body { margin: 0; padding: 0; min-height: 100vh; }
+        body {
+            font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+            background: radial-gradient(circle at top, rgba(56, 189, 248, 0.14), transparent 30%), linear-gradient(180deg, #08101f 0%, #07111f 100%);
+            color: var(--text);
+            padding: 18px;
+        }
+
+        .layout {
+            display: grid;
+            grid-template-columns: minmax(360px, 520px) 1fr;
+            gap: 18px;
+            height: auto;
+        }
+
+        .panel {
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+            overflow: visible;
+        }
+
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 20px;
+            overflow: visible;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .title {
+            margin: 0;
+            font-size: 1rem;
+            text-transform: uppercase;
+            letter-spacing: 0.12em;
+            color: var(--accent);
+            border-bottom: 1px solid rgba(56, 189, 248, 0.18);
+            padding-bottom: 10px;
+        }
+
+        .form-grid {
+            display: grid;
+            gap: 14px;
+        }
+
+        .row {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 14px;
+        }
+
+        .group {
+            display: grid;
+            gap: 6px;
+        }
+
+        label {
+            font-size: 0.78rem;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+        }
+
+        input {
+            width: 100%;
+            border-radius: 12px;
+            border: 1px solid #2f4b6d;
+            background: #0b1525;
+            color: var(--text);
+            font-size: 0.98rem;
+            padding: 12px;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.12);
+        }
+
+        .output-grid {
+            display: grid;
+            gap: 14px;
+        }
+
+        .value-box {
+            background: rgba(15, 23, 42, 0.9);
+            border: 1px solid rgba(56, 189, 248, 0.14);
+            border-radius: 18px;
+            padding: 16px;
+            display: grid;
+            gap: 8px;
+        }
+
+        .label-sm {
+            font-size: 0.78rem;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+        }
+
+        .value-lg {
+            font-size: 1.9rem;
+            font-weight: 700;
+            line-height: 1.05;
+        }
+
+        .summary {
+            display: grid;
+            gap: 12px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.95rem;
+        }
+
+        td, th {
+            padding: 10px 0;
+            color: var(--text);
+            border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+        }
+
+        th {
+            text-align: left;
+            color: var(--muted);
+            font-weight: 600;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+
+        td:last-child {
+            text-align: right;
+            font-weight: 600;
+        }
+
+        .highlight {
+            color: var(--good);
+        }
+
+        .danger {
+            color: var(--bad);
+        }
+
+        .note {
+            font-size: 0.88rem;
+            color: var(--muted);
+            line-height: 1.6;
+        }
+
+        .counter {
+            background: rgba(74, 222, 128, 0.08);
+            border: 1px solid rgba(74, 222, 128, 0.18);
+            border-radius: 18px;
+            padding: 16px;
+            display: grid;
+            gap: 8px;
+        }
+
+        .counter strong {
+            display: block;
+            font-size: 0.95rem;
+            color: var(--text);
+        }
+
+        .counter span {
+            display: block;
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: var(--good);
+        }
+
+        @media (max-width: 1180px) {
+            .layout { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <div class="layout">
+        <div class="panel">
+            <div class="card">
+                <h1 class="title">Inputs</h1>
+                <div class="form-grid">
+                    <div class="row">
+                        <div class="group">
+                            <label for="curBase">Current Base (INR Lakhs)</label>
+                            <input id="curBase" type="number" value="35" oninput="calculate()">
+                        </div>
+                        <div class="group">
+                            <label for="curStocks">Current Stocks (USD K)</label>
+                            <input id="curStocks" type="number" value="80" oninput="calculate()">
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="group">
+                            <label for="curVest">Current Vesting Years</label>
+                            <input id="curVest" type="number" value="4" oninput="calculate()">
+                        </div>
+                        <div class="group">
+                            <label for="curCTC">Current Total CTC (auto)</label>
+                            <input id="curCTC" type="number" readonly>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="group">
+                            <label for="offerBase">Offered Base (INR Lakhs)</label>
+                            <input id="offerBase" type="number" value="42" oninput="calculate()">
+                        </div>
+                        <div class="group">
+                            <label for="offerRSU">Offered RSU (USD K)</label>
+                            <input id="offerRSU" type="number" value="95" oninput="calculate()">
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="group">
+                            <label for="offerVest">Offer Vesting Years</label>
+                            <input id="offerVest" type="number" value="4" oninput="calculate()">
+                        </div>
+                        <div class="group">
+                            <label for="offerCTC">Offered Total CTC (auto)</label>
+                            <input id="offerCTC" type="number" readonly>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="group">
+                            <label>Current Variable (%)</label>
+                            <input type="number" value="10" readonly>
+                        </div>
+                        <div class="group">
+                            <label>Offered Variable (%)</label>
+                            <input type="number" value="10" readonly>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="group">
+                            <label for="fx">USD ? INR Rate</label>
+                            <input id="fx" type="number" value="84" oninput="calculate()">
+                        </div>
+                        <div class="group">
+                            <label for="bufferPct">Counter Buffer (%)</label>
+                            <input id="bufferPct" type="number" value="25" oninput="calculate()">
+                        </div>
+                    </div>
+                </div>
+                <p class="note">CTC is auto-calculated as base + 10% variable + annualized RSU INR value, so the page stays clean and easy to edit.</p>
+            </div>
+        </div>
+
+        <div class="panel">
+            <div class="card">
+                <h1 class="title">Evaluation</h1>
+                <div class="summary">
+                    <div class="value-box">
+                        <div class="label-sm">Current Total CTC</div>
+                        <div id="curCTCDisplay" class="value-lg">0 L</div>
+                    </div>
+                    <div class="value-box">
+                        <div class="label-sm">Offered Total CTC</div>
+                        <div id="offerCTCDisplay" class="value-lg">0 L</div>
+                    </div>
+                    <div class="value-box">
+                        <div class="label-sm">Raise vs current</div>
+                        <div id="raisePct" class="value-lg">0 %</div>
+                    </div>
+                    <div class="value-box">
+                        <div class="label-sm">Offer verdict</div>
+                        <div id="verdict" class="value-lg highlight">Checking</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h1 class="title">Take-home & Deductions</h1>
+                <div class="summary">
+                    <div class="value-box">
+                        <div class="label-sm">Annual in-hand</div>
+                        <div id="netAnnual" class="value-lg">0 L</div>
+                    </div>
+                    <div class="value-box">
+                        <div class="label-sm">Monthly in-hand</div>
+                        <div id="netMonthly" class="value-lg">0 L</div>
+                    </div>
+                </div>
+                <table>
+                    <tr><th>Deduction</th><th>Offered</th></tr>
+                    <tr><td>Income tax + cess</td><td id="taxAmount">0 L</td></tr>
+                    <tr><td>RSU tax impact</td><td id="rsuTax">0 L</td></tr>
+                    <tr><td>Provident fund</td><td id="pfAmount">0 L</td></tr>
+                    <tr class="highlight"><td>Total deductions</td><td id="totalDeduct">0 L</td></tr>
+                    <tr class="highlight"><td>Surplus vs current</td><td id="surplus">0 L</td></tr>
+                </table>
+            </div>
+
+            <div class="counter">
+                <strong>Counter-offer recommendation</strong>
+                <span id="counterBaseRange">0 L base</span>
+                <div class="note" id="counterRSURange">RSU range: 0 USD K</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function format(value) {
+            return value.toFixed(2) + ' L';
+        }
+
+        function getTax(incomeL) {
+            const inc = incomeL * 100000;
+            let taxable = Math.max(0, inc - 75000);
+            let tax = 0;
+            if (taxable > 2400000) tax = (taxable - 2400000) * 0.3 + 240000;
+            else if (taxable > 2000000) tax = (taxable - 2000000) * 0.25 + 140000;
+            else if (taxable > 1600000) tax = (taxable - 1600000) * 0.2 + 60000;
+            else if (taxable > 1250000) tax = (taxable - 1250000) * 0.15 + 30000;
+            else if (taxable > 500000) tax = (taxable - 500000) * 0.05;
+            const surcharge = incomeL > 50 ? tax * 0.10 : 0;
+            const beforeCess = tax + surcharge;
+            const cess = beforeCess * 0.04;
+            return { total: beforeCess + cess, cess, surcharge };
+        }
+
+        function calculate() {
+            const curBase = parseFloat(document.getElementById('curBase').value) || 0;
+            const curStocks = parseFloat(document.getElementById('curStocks').value) || 0;
+            const curVest = parseFloat(document.getElementById('curVest').value) || 1;
+            const offerBase = parseFloat(document.getElementById('offerBase').value) || 0;
+            const offerStocks = parseFloat(document.getElementById('offerRSU').value) || 0;
+            const offerVest = parseFloat(document.getElementById('offerVest').value) || 1;
+            const fx = parseFloat(document.getElementById('fx').value) || 84;
+            const buffer = parseFloat(document.getElementById('bufferPct').value) || 25;
+            const variablePct = 0.10;
+
+            const currentVariable = curBase * variablePct;
+            const offeredVariable = offerBase * variablePct;
+            const currentStockINR = curVest > 0 ? (curStocks * 1000 * fx / curVest) / 100000 : 0;
+            const offeredStockINR = offerVest > 0 ? (offerStocks * 1000 * fx / offerVest) / 100000 : 0;
+
+            const currentCTC = curBase + currentVariable + currentStockINR;
+            const offerCTC = offerBase + offeredVariable + offeredStockINR;
+            const raisePct = currentCTC > 0 ? (((offerCTC - currentCTC) / currentCTC) * 100).toFixed(1) : '0.0';
+
+            const currentTax = getTax(currentCTC);
+            const offerTax = getTax(offerCTC);
+            const pfOffer = offerBase * 0.12;
+            const netOffer = (offerCTC * 100000 - (offerTax.total + pfOffer * 100000)) / 100000;
+            const netOfferMonthly = netOffer / 12;
+            const currentNet = (currentCTC * 100000 - (currentTax.total + (curBase * 0.12) * 100000)) / 100000;
+            const surplus = netOffer - currentNet;
+            const rsuTaxImpact = Math.max(0, offerTax.total - getTax(offerBase + offeredVariable).total) / 100000;
+            const totalDeduct = (offerTax.total + pfOffer * 100000) / 100000;
+
+            document.getElementById('curCTC').value = currentCTC.toFixed(2);
+            document.getElementById('offerCTC').value = offerCTC.toFixed(2);
+            document.getElementById('curCTCDisplay').innerText = format(currentCTC);
+            document.getElementById('offerCTCDisplay').innerText = format(offerCTC);
+            document.getElementById('raisePct').innerText = raisePct + ' %';
+            document.getElementById('taxAmount').innerText = format(offerTax.total / 100000);
+            document.getElementById('rsuTax').innerText = format(rsuTaxImpact);
+            document.getElementById('pfAmount').innerText = format(pfOffer);
+            document.getElementById('totalDeduct').innerText = format(totalDeduct);
+            document.getElementById('netAnnual').innerText = format(netOffer);
+            document.getElementById('netMonthly').innerText = format(netOfferMonthly);
+            document.getElementById('surplus').innerText = format(surplus);
+
+            const verdictEl = document.getElementById('verdict');
+            if (offerCTC >= currentCTC * 1.2 && offerBase >= curBase * 1.15) {
+                verdictEl.innerText = 'Good offer'; verdictEl.className = 'value-lg highlight';
+            } else if (offerCTC >= currentCTC * 1.1 && offerBase >= curBase * 1.1) {
+                verdictEl.innerText = 'Borderline offer'; verdictEl.className = 'value-lg';
+            } else {
+                verdictEl.innerText = 'Not a good offer'; verdictEl.className = 'value-lg danger';
+            }
+
+            const baseLow = Math.max(curBase * 1.2, offerBase * (1 + buffer / 100));
+            const baseHigh = Math.max(curBase * 1.3, offerBase * (1 + buffer / 100 + 0.1));
+            const rsuLow = Math.max(curStocks * 1.2, offerStocks * 1.1);
+            const rsuHigh = Math.max(curStocks * 1.4, offerStocks * 1.3);
+
+            document.getElementById('counterBaseRange').innerText = baseLow.toFixed(1) + ' L - ' + baseHigh.toFixed(1) + ' L base';
+            document.getElementById('counterRSURange').innerText = 'RSU range: ' + rsuLow.toFixed(0) + ' - ' + rsuHigh.toFixed(0) + ' USD K';
+        }
+
+        calculate();
+    </script>
+</body>
+</html>

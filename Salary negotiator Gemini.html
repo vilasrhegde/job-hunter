@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Multi-Vest Salary Negotiator V6</title>
+    <style>
+        :root { --bg: #0f172a; --card: #1e293b; --text: #f8fafc; --accent: #38bdf8; --green: #4ade80; --red: #f87171; --gold: #fbbf24; }
+        body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 20px; width: 100vw; box-sizing: border-box; }
+        .wrapper { width: 100%; display: grid; grid-template-columns: 1fr 1.2fr; gap: 25px; }
+        .card { background: var(--card); padding: 25px; border-radius: 16px; border: 1px solid #334155; }
+        h2 { margin: 0 0 15px 0; color: var(--accent); font-size: 1.1rem; border-bottom: 2px solid #334155; padding-bottom: 8px; }
+        .input-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 15px; }
+        .input-group { display: flex; flex-direction: column; }
+        label { font-size: 0.6rem; color: #94a3b8; margin-bottom: 4px; text-transform: uppercase; font-weight: bold; }
+        input { background: #0f172a; border: 1px solid #475569; color: white; padding: 10px; border-radius: 6px; font-size: 0.95rem; }
+        .big-stat { font-size: 2.3rem; font-weight: 800; margin: 5px 0; }
+        .table-res { width: 100%; margin-top: 10px; border-collapse: collapse; }
+        .table-res td { padding: 10px 0; border-bottom: 1px solid #334155; font-size: 1rem; }
+        .table-res td:last-child { text-align: right; font-weight: 600; }
+        .tax-hit { color: var(--red); }
+        .highlight { color: var(--green); }
+        .counter-box { border: 1px dashed var(--gold); padding: 12px; border-radius: 12px; margin-top: 15px; background: rgba(0,0,0,0.2); }
+    </style>
+</head>
+<body>
+
+<div class="wrapper">
+    <div class="card">
+        <h2>1. Current Baseline (Okta)</h2>
+        <div class="input-row">
+            <div class="input-group">
+                <label>Current Base (Lakhs)</label>
+                <input type="number" id="curBase" value="25.2" oninput="calc()">
+            </div>
+            <div class="input-group">
+                <label>Current Vesting (Yrs)</label>
+                <input type="number" id="curVest" value="4" oninput="syncCurrentRSU()">
+            </div>
+            <div class="input-group">
+                <label>Target CTC (Lakhs)</label>
+                <input type="number" id="curGoalCTC" value="41" oninput="syncCurrentRSU()">
+            </div>
+        </div>
+        <div class="input-group" style="margin-bottom: 20px;">
+            <label>Calculated Current RSU (USD K)</label>
+            <input type="number" id="curRSUK" style="color:var(--accent); background: #1e293b;" readonly>
+        </div>
+
+        <h2>2. New Offer Details</h2>
+        <div class="input-row">
+            <div class="input-group">
+                <label>Offered Base (Lakhs)</label>
+                <input type="number" id="offBase" value="35" oninput="calc()">
+            </div>
+            <div class="input-group">
+                <label>Total RSU (USD K)</label>
+                <input type="number" id="offRSUK" value="80" oninput="calc()">
+            </div>
+            <div class="input-group">
+                <label>New Vesting (Yrs)</label>
+                <input type="number" id="offVest" value="4" oninput="calc()">
+            </div>
+        </div>
+        <div class="input-row">
+            <div class="input-group">
+                <label>Variable Pay (%)</label>
+                <input type="number" id="offVarPct" value="10" oninput="calc()">
+            </div>
+            <div class="input-group">
+                <label>USD/INR Rate</label>
+                <input type="number" id="fx" value="90" oninput="calc()">
+            </div>
+            <div class="input-group">
+                <label>Bonus (Lakhs)</label>
+                <input type="number" id="signOn" value="0" oninput="calc()">
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2>Live Analysis</h2>
+        <div style="display: flex; justify-content: space-between;">
+            <div>
+                <div style="font-size: 0.7rem; color: #94a3b8;">NEW ANNUAL CTC</div>
+                <div id="offTotalDisp" class="big-stat highlight">₹0 L</div>
+                <div id="incPct" style="color: var(--accent); font-weight: bold;">0% Hike</div>
+            </div>
+            <div style="text-align: right;">
+                <div style="font-size: 0.7rem; color: #94a3b8;">EST. MONTHLY IN-HAND</div>
+                <div id="finalInHand" class="big-stat">₹0</div>
+            </div>
+        </div>
+
+        <table class="table-res">
+            <tr><td>Monthly Gross Base</td><td id="mGross">₹0</td></tr>
+            <tr><td>Income Tax (Base)</td><td id="mTax">₹0</td></tr>
+            <tr><td>RSU Perquisite Tax Hit</td><td id="mRSUTax" class="tax-hit">₹0</td></tr>
+            <tr><td>Employee PF</td><td id="mPF">₹0</td></tr>
+            <tr style="border-top: 2px solid var(--accent);">
+                <td style="color: var(--accent); font-weight: bold;">EST. TAKE HOME CASH</td>
+                <td id="mFinal" class="highlight">₹0</td>
+            </tr>
+        </table>
+
+        <div class="counter-box">
+            <h3 style="margin: 0 0 8px 0; font-size: 0.75rem; color: var(--gold);">COUNTER-OFFER STRATEGY</h3>
+            <div style="display: flex; justify-content: space-between;">
+                <div><label>Target Base</label><div id="counterBase" style="font-weight:bold;">₹0 L</div></div>
+                <div><label>Target RSU</label><div id="counterRSU" style="font-weight:bold;">$0K</div></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+const fmt = (val) => (val < 0 ? "-" : "") + "₹" + Math.abs(Math.round(val)).toLocaleString('en-IN');
+
+function syncCurrentRSU() {
+    const goal = parseFloat(document.getElementById('curGoalCTC').value) || 0;
+    const base = parseFloat(document.getElementById('curBase').value) || 0;
+    const vest = parseFloat(document.getElementById('curVest').value) || 4;
+    const fx = parseFloat(document.getElementById('fx').value) || 90;
+    const variable = base * 0.10;
+    
+    // Reverse calc RSU USD K from Goal CTC
+    const rsuLakhsPerYear = goal - base - variable;
+    const rsuUSD_Total = (rsuLakhsPerYear * vest * 100000) / fx / 1000;
+    document.getElementById('curRSUK').value = rsuUSD_Total.toFixed(1);
+    calc();
+}
+
+function calc() {
+    const fx = parseFloat(document.getElementById('fx').value) || 90;
+    const curGoal = parseFloat(document.getElementById('curGoalCTC').value) || 0;
+    
+    const offBase = parseFloat(document.getElementById('offBase').value) || 0;
+    const offRSUK = parseFloat(document.getElementById('offRSUK').value) || 0;
+    const offVest = parseFloat(document.getElementById('offVest').value) || 4;
+    const offVar = offBase * (parseFloat(document.getElementById('offVarPct').value)/100);
+    
+    const annRSU_L = (offRSUK * 1000 * fx / offVest) / 100000;
+    const offTotal = offBase + offVar + annRSU_L;
+
+    document.getElementById('offTotalDisp').innerText = `₹${offTotal.toFixed(2)} L`;
+    document.getElementById('incPct').innerText = `${((offTotal-curGoal)/curGoal*100).toFixed(1)}% Hike vs Current`;
+
+    function getTax(incomeL) {
+        let inc = incomeL * 100000;
+        let taxable = Math.max(0, inc - 75000);
+        let tax = 0;
+        if (taxable > 2400000) tax = (taxable - 2400000) * 0.3 + 240000;
+        else if (taxable > 2000000) tax = (taxable - 2000000) * 0.25 + 140000;
+        else if (taxable > 1600000) tax = (taxable - 1600000) * 0.2 + 60000;
+        let surcharge = (incomeL > 50) ? tax * 0.10 : 0;
+        return (tax + surcharge) * 1.04;
+    }
+
+    const baseTax = getTax(offBase);
+    const totalTax = getTax(offTotal);
+    const rsuTaxHit = totalTax - baseTax;
+
+    const mGross = (offBase * 100000) / 12;
+    const mTax = - (baseTax / 12);
+    const mRSUTax = - (rsuTaxHit / 12);
+    const mPF = - (offBase * 100000 * 0.12 / 12);
+    const mFinal = mGross + mTax + mRSUTax + mPF;
+
+    document.getElementById('mGross').innerText = fmt(mGross);
+    document.getElementById('mTax').innerText = fmt(mTax);
+    document.getElementById('mRSUTax').innerText = fmt(mRSUTax);
+    document.getElementById('mPF').innerText = fmt(mPF);
+    document.getElementById('mFinal').innerText = fmt(mFinal);
+    document.getElementById('finalInHand').innerText = fmt(mFinal);
+
+    document.getElementById('counterBase').innerText = `₹${(offBase * 1.15).toFixed(1)}L - ₹${(offBase * 1.25).toFixed(1)}L`;
+    document.getElementById('counterRSU').innerText = `$${Math.round(offRSUK * 1.3)}K - $${Math.round(offRSUK * 1.5)}K`;
+}
+syncCurrentRSU();
+</script>
+</body>
+</html>
